@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ultimate Workshop Manager</title>
+<meta name="theme-color" content="#0f1e33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="UWM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#0f1e33;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  #wait,#pick,#off,#setup{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;box-sizing:border-box;overflow:auto}
+  #wait img,#pick img{width:120px;height:120px;margin-bottom:14px}
+  #wait p{opacity:.8}
+  #pick{justify-content:flex-start;padding-top:30px}
+  #pick h1{font-size:20px;margin:0 0 4px}#pick h1 span{color:#ffb020}
+  #pick .sub{opacity:.75;font-size:14px;margin:0 0 16px}
+  #pick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;width:100%;max-width:720px}
+  #pick button{border:2px solid #ffb020;background:#fff;color:#0f1e33;border-radius:12px;padding:14px 10px;font-size:16px;font-weight:bold;cursor:pointer}
+  #pick button:active{background:#ffb020;color:#fff}
+  #pick .hint{opacity:.6;font-size:12px;margin-top:18px;max-width:520px}
+  #off{background:rgba(15,30,51,.96);z-index:5}
+  #off button{margin-top:12px;border:0;background:#ffb020;color:#fff;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:bold}
+
+  /* Director setup wizard */
+  #setup{justify-content:flex-start;padding-top:24px;background:#0f1e33;z-index:4}
+  #setup .card{background:#fff;color:#0f1e33;border-radius:14px;padding:20px;width:100%;max-width:560px;text-align:left;box-sizing:border-box}
+  #setup h1{font-size:20px;margin:0 0 4px;text-align:center}#setup h1 span{color:#ffb020}
+  #setup .step{font-size:13px;color:#555;margin:0 0 12px;text-align:center}
+  #setup h2{font-size:17px;margin:0 0 10px}
+  #setup label{display:block;font-size:13px;font-weight:bold;margin:10px 0 4px}
+  #setup input[type=text],#setup input[type=tel],#setup input[type=password]{width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;padding:10px;font-size:16px}
+  #setup .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #setup .chk{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
+  #setup .chk label{font-weight:normal;margin:0;display:flex;gap:6px;align-items:center}
+  #setup .btn{margin-top:16px;border:0;background:#ffb020;color:#0f1e33;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:bold;cursor:pointer;width:100%}
+  #setup .btn.sec{background:#e8ecf2}
+  #setup .err{color:#b00020;font-size:14px;margin-top:10px;min-height:18px}
+  #setup .pin{font-size:28px;font-weight:bold;letter-spacing:6px;text-align:center;background:#fff7e0;border:2px dashed #ffb020;border-radius:10px;padding:10px;margin-top:10px}
+  #setup .list{margin-top:14px;border-top:1px solid #ddd;padding-top:8px}
+  #setup .staff{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+  #setup .staff a{background:#25d366;color:#fff;text-decoration:none;border-radius:8px;padding:6px 10px;font-weight:bold;white-space:nowrap}
+  #setup .note{font-size:12px;color:#555;margin-top:12px}
+  #setup select{width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:8px;padding:10px;font-size:16px;background:#fff}
+  #setup .bar{display:flex;gap:4px;margin:0 0 14px}#setup .bar i{flex:1;height:5px;border-radius:3px;background:#e8ecf2}#setup .bar i.on{background:#ffb020}
+  #setup .addrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+  #setup .addrow .btn{margin-top:0;width:auto}
+  #setup .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #setup .chips span{background:#e8ecf2;border-radius:14px;padding:5px 10px;font-size:14px}
+  #setup .chips b{cursor:pointer;margin-left:6px;color:#b00020}
+  #setup .staff .acts{display:flex;gap:6px}
+  #setup .staff button.rm{border:0;background:#f3d6d6;color:#b00020;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer}
+  #setup .sum{background:#f5f7fa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+  #setup .ok{color:#137333;font-size:14px;margin-top:10px}
+  #setup .btn[disabled]{opacity:.5;cursor:default}
+  #setup .pw{position:relative}
+  #setup .pw input{padding-right:64px}
+  #setup .pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:#e8ecf2;color:#0f1e33;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wait"><img src="icon-512.png" alt=""><p>Opening Ultimate Workshop Manager...</p></div>
+
+<div id="setup">
+  <div class="card">
+    <h1>Ultimate <span>Workshop</span> Manager</h1>
+    <p class="step" id="stepLbl">Set up your workshop</p>
+    <div class="bar" id="bar"><i></i><i></i><i></i><i></i></div>
+
+    <!-- Could not reach the database -->
+    <div id="sErr" style="display:none">
+      <h2>Can't reach the workshop database</h2>
+      <p class="note" id="sErrText"></p>
+      <button class="btn" onclick="location.reload()">Try again</button>
+    </div>
+
+    <!-- Setup already started on another device -->
+    <div id="sResume" style="display:none">
+      <h2>Setup in progress</h2>
+      <p class="note">Setup for <b id="rBiz"></b> was started but not finished. The founding director can sign in to carry on from any device.</p>
+      <label for="rPin">Director PIN</label>
+      <input type="password" id="rPin" inputmode="numeric" maxlength="4" autocomplete="off">
+      <label for="rPw">Backend password</label>
+      <input type="password" id="rPw" autocomplete="current-password">
+      <button class="btn" id="bResume">Continue setup</button>
+      <div class="err" id="eR"></div>
+    </div>
+
+    <div id="s1" style="display:none">
+      <h2>Step 1 of 4: Business registration</h2>
+      <label for="bizName">Business name</label>
+      <input type="text" id="bizName" autocomplete="organization">
+      <label for="branchName">Branch name</label>
+      <div class="addrow"><input type="text" id="branchName" placeholder="e.g. Kokstad"><button class="btn sec" id="bBranch" type="button">Add branch</button></div>
+      <div class="chips" id="branchChips"></div>
+      <p class="note">Add every branch now, or just the main one. More can be added later.</p>
+      <button class="btn" id="b1">Next</button>
+      <div class="err" id="e1"></div>
+    </div>
+
+    <div id="s2" style="display:none">
+      <h2>Step 2 of 4: Founding director</h2>
+      <div class="row">
+        <div><label for="dFirst">First name</label><input type="text" id="dFirst"></div>
+        <div><label for="dSur">Surname</label><input type="text" id="dSur"></div>
+      </div>
+      <label for="dCell">Cellphone number</label>
+      <input type="tel" id="dCell" inputmode="tel">
+      <div class="row">
+        <div><label for="dPin">Director PIN (4 digits)</label><input type="password" id="dPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+        <div><label for="dPin2">Confirm director PIN</label><input type="password" id="dPin2" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label for="dPw">Backend password</label><input type="password" id="dPw" autocomplete="new-password"></div>
+        <div><label for="dPw2">Confirm password</label><input type="password" id="dPw2" autocomplete="new-password"></div>
+      </div>
+      <p class="note">The PIN is for daily sign-in. The password (8+ characters, letters and numbers) is also needed for the director's backend, staff changes and finishing this setup. The founding director becomes the system administrator with full access.</p>
+      <button class="btn" id="b2">Register business and director</button>
+      <button class="btn sec" id="b2back">Back</button>
+      <div class="err" id="e2"></div>
+    </div>
+
+    <div id="s3" style="display:none">
+      <h2>Step 3 of 4: Register staff</h2>
+      <div class="row">
+        <div><label for="sFirst">First name</label><input type="text" id="sFirst"></div>
+        <div><label for="sSur">Surname</label><input type="text" id="sSur"></div>
+      </div>
+      <label for="sCell">WhatsApp cellphone number</label>
+      <input type="tel" id="sCell" inputmode="tel">
+      <label for="sBranch">Branch</label>
+      <select id="sBranch"></select>
+      <label>Designation (tick all that apply; none is required)</label>
+      <div class="chk" id="desigs"></div>
+      <button class="btn" id="bAdd">Add staff member and generate PIN</button>
+      <div class="err" id="e3"></div>
+      <div id="newPin" style="display:none">
+        <p class="note" id="newPinText"></p>
+        <div class="pin" id="pinShow"></div>
+        <p class="note">Send these details now. The PIN is stored only as a secure hash and can't be shown again after you leave this page.</p>
+        <p><a id="waLink" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#fff;border-radius:8px;padding:10px 14px;font-weight:bold;text-decoration:none">Send WhatsApp credentials</a></p>
+      </div>
+      <div class="list" id="staffList"></div>
+      <button class="btn" id="b3">Next: review</button>
+    </div>
+
+    <div id="s4" style="display:none">
+      <h2>Step 4 of 4: Review and lock</h2>
+      <div class="sum" id="summary"></div>
+      <label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="lockOk"> I understand that once setup is finished it is locked for good. Staff and branches are then managed from the director's control panel.</label>
+      <label for="fPw">Backend password</label>
+      <input type="password" id="fPw" autocomplete="current-password">
+      <button class="btn" id="bFinish">Finish setup and lock</button>
+      <button class="btn sec" id="b4back">Back to staff</button>
+      <div class="err" id="e4"></div>
+    </div>
+
+    <div id="s5" style="display:none">
+      <h2>Setup complete</h2>
+      <p class="ok"><b id="doneBiz"></b> is registered and setup is now locked on every device.</p>
+      <button class="btn" id="bDone">Open the workshop screens</button>
+    </div>
+  </div>
+</div>
+
+<div id="pick">
+  <img src="icon-512.png" alt="">
+  <h1>Ultimate <span>Workshop</span> Manager</h1><p class="sub" style="margin-bottom:4px"><b>Pick this device's screen</b></p>
+  <p class="sub">This device will open straight into this screen from now on.</p>
+  <div class="grid" id="btns"></div>
+  <p class="hint">To change it later, open this address with ?pick=1 at the end.</p>
+</div>
+<div id="off"><b style="font-size:20px">No internet connection</b><p>The app needs internet. Check the Wi-Fi or mobile data.</p><button onclick="location.reload()">Try again</button></div>
+
+<script>
+(function () {
+  // Live app links (same as the links staff already use)
+  var JC = 'https://script.google.com/macros/s/AKfycbyXYQCcx94ROrtp7yik36Hn_5vqX3fgN3lCqF9EKm5owr1nKu2HqL7RI2Jq4juPoyxz/exec';
+  var CLOCK = 'https://script.google.com/macros/s/AKfycbw8d8JPCO5dapm_0RcTfRAm5xYiW7CZMl0ZFnE_vnBIgGiZurzybS4oeuKLe0cMa742FQ/exec';
+  // Central database (Google Apps Script web app /exec URL). Leave empty to skip the setup wizard.
+  var API = 'https://script.google.com/macros/s/AKfycbwu4qc56W7nciqcLyLZTMcOk95wqGwKrJKbwbTYKaeGoN7eUXupvby81yLOHBgRuYme/exec';
+  var KEY = 'uwmShellQ';
+  var LOCKED = 'uwmSetupLocked';
+
+  var DESIGNATIONS = ['Director','Branch Manager','Workshop Manager','Office Manager','Service Advisor','Technician','Assistant Technician','Wash Bay','Driver'];
+
+  // Screens offered on first open (no private keys here; key links are passed through as given)
+  var SCREENS = [
+    ['Service advisor (PC)', ''],
+    ['Control tablet', 'view=tablet'],
+    ['Wash bay', 'view=wash'],
+    ['Technical tablet', 'view=tech'],
+    ['Shared technical phone', 'view=sharedphone'],
+    ['My own phone (technical)', 'view=phone'],
+    ['Workshop manager', 'view=mgr'],
+    ['SA phone - photo capture', 'view=declined'],
+    ['Staff clocking', 'app=clock']
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var q = location.search.replace(/^[?]/, '');
+  var parts = q ? q.split('&') : [];
+  var pick = false, keep = [];
+  parts.forEach(function (p) {
+    var k = p.split('=')[0];
+    if (k === 'pick') pick = true;
+    else if (k === 'src' || k === 'utm_source') { /* launch marker from the installed app */ }
+    else if (p) keep.push(p);
+  });
+
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function isLocked() { try { return localStorage.getItem(LOCKED) === '1'; } catch (e) { return false; } }
+  function markLocked() { try { localStorage.setItem(LOCKED, '1'); } catch (e) {} }
+
+  // Calls the central database. text/plain avoids a CORS preflight, which Apps Script can't answer.
+  function api(action, data) {
+    var body = data || {}; body.action = action;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(function () { return { ok: false, error: 'Could not reach the workshop database. Check the internet connection and try again.', code: 'NETWORK' }; });
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function intlPhone(raw) {
+    var d = (raw || '').replace(/\D/g, '');
+    if (d.indexOf('0') === 0) d = '27' + d.slice(1);
+    return d;
+  }
+  function validPin(p) { return /^\d{4}$/.test(p); }
+
+  // "Show" toggle on every PIN and password field
+  Array.prototype.forEach.call(document.querySelectorAll('#setup input[type=password]'), function (inp) {
+    var wrap = document.createElement('div'); wrap.className = 'pw';
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Show';
+    b.setAttribute('aria-label', 'Show or hide');
+    b.onclick = function () { var hid = inp.type === 'password'; inp.type = hid ? 'text' : 'password'; b.textContent = hid ? 'Hide' : 'Show'; };
+    wrap.appendChild(b);
+  });
+  function hideAll() {
+    Array.prototype.forEach.call(document.querySelectorAll('#setup .pw'), function (w) { w.firstChild.type = 'password'; w.lastChild.textContent = 'Show'; });
+  }
+
+  // ---------- Director setup wizard (first run only; locked centrally once finished) ----------
+  var token = null;          // director session from the database
+  var state = null;          // { business, branches:[{id,name}], staff:[...] }
+  var branchList = [];       // step 1 entries
+  var shownPins = {};        // staffId -> PIN, only for people added on this page (never stored)
+
+  var PANES = ['sErr', 'sResume', 's1', 's2', 's3', 's4', 's5'];
+  function pane(id) {
+    hideAll();
+    PANES.forEach(function (p) { $(p).style.display = p === id ? 'block' : 'none'; });
+    var n = { s1: 1, s2: 2, s3: 3, s4: 4, s5: 4 }[id] || 0;
+    $('bar').style.display = n ? 'flex' : 'none';
+    Array.prototype.forEach.call($('bar').children, function (el, i) { el.className = i < n ? 'on' : ''; });
+    $('setup').scrollTop = 0;
+  }
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.l = btn.textContent; btn.textContent = label || 'Please wait...'; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.l || btn.textContent; btn.disabled = false; }
+  }
+  function sessionLost(r) {
+    if (r && r.code === 'NO_SESSION') { token = null; showResume(); $('eR').textContent = r.error; return true; }
+    return false;
+  }
+
+  function buildDesigs() {
+    $('desigs').innerHTML = DESIGNATIONS.map(function (d) {
+      return '<label><input type="checkbox" value="' + esc(d) + '"> ' + esc(d) + '</label>';
+    }).join('');
+  }
+
+  function renderBranchChips() {
+    $('branchChips').innerHTML = branchList.map(function (b, i) {
+      return '<span>' + esc(b) + '<b data-i="' + i + '" title="Remove">&times;</b></span>';
+    }).join('');
+  }
+  function addBranch() {
+    var v = $('branchName').value.trim();
+    if (!v) return false;
+    if (branchList.map(function (x) { return x.toLowerCase(); }).indexOf(v.toLowerCase()) === -1) branchList.push(v);
+    $('branchName').value = '';
+    renderBranchChips();
+    return true;
+  }
+
+  function waLink(s, pin) {
+    var msg = '*WELCOME TO THE WORKSHOP MANAGEMENT SYSTEM*\n\nYour staff account has been successfully created.\n\n' +
+      '*Employee:* ' + s.first + ' ' + s.sur + '\n*Branch:* ' + s.branch + '\n*Designation:* ' + (s.desigs.join(', ') || 'Not set') + '\n*Temporary PIN:* ' + pin + '\n\n' +
+      '*Application link:*\n' + (location.hostname === 'appassets.androidplatform.net' ? 'https://ultimate-workshop-manager.netlify.app/' : location.origin + location.pathname) + '\n\n' +
+      'Open the application, select your department and name, and enter your PIN to log in.\n\n' +
+      'Please keep your PIN confidential and change it when prompted on your first login.';
+    return 'https://wa.me/' + (s.cell || '') + '?text=' + encodeURIComponent(msg);
+  }
+
+  function renderStaff() {
+    var list = $('staffList');
+    list.innerHTML = '<b>Staff registered: ' + state.staff.length + '</b>' + state.staff.map(function (s) {
+      var acts = '';
+      if (shownPins[s.id]) acts += '<a href="' + esc(waLink(s, shownPins[s.id])) + '" target="_blank" rel="noopener">WhatsApp</a>';
+      if (!s.founder) acts += '<button class="rm" data-id="' + esc(s.id) + '">Remove</button>';
+      return '<div class="staff"><span>' + esc(s.first + ' ' + s.sur) + (s.founder ? ' (founding director)' : '') +
+        '<br><small>' + esc(s.desigs.join(', ') || 'No designation') + ' &middot; ' + esc(s.branch) + '</small></span>' +
+        '<span class="acts">' + acts + '</span></div>';
+    }).join('');
+  }
+
+  function fillBranches() {
+    $('sBranch').innerHTML = state.branches.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>'; }).join('');
+  }
+
+  function goStaff() { fillBranches(); renderStaff(); pane('s3'); }
+
+  function showReview() {
+    var counts = {};
+    state.staff.forEach(function (s) { s.desigs.forEach(function (d) { counts[d] = (counts[d] || 0) + 1; }); });
+    var none = state.staff.filter(function (s) { return !s.desigs.length; }).length;
+    $('summary').innerHTML = '<b>' + esc(state.business) + '</b><br>Branches: ' + esc(state.branches.map(function (b) { return b.name; }).join(', ')) +
+      '<br>Staff registered: ' + state.staff.length + '<br>' +
+      DESIGNATIONS.filter(function (d) { return counts[d]; }).map(function (d) { return esc(d) + ': ' + counts[d]; }).join('<br>') +
+      (none ? '<br><span style="color:#b00020">' + none + ' staff member' + (none > 1 ? 's have' : ' has') + ' no designation and won\'t appear on the login screen yet.</span>' : '');
+    $('lockOk').checked = false; $('fPw').value = ''; $('e4').textContent = '';
+    pane('s4');
+  }
+
+  function showResume() { $('rBiz').textContent = (state && state.business) || 'this workshop'; pane('sResume'); }
+
+  function startSetup(status) {
+    $('setup').style.display = 'flex';
+    buildDesigs();
+    if (status.setup === 'in_progress') { state = { business: status.business }; showResume(); }
+    else pane('s1');
+
+    $('bBranch').onclick = function () { addBranch(); $('branchName').focus(); };
+    $('branchName').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); addBranch(); } };
+    $('branchChips').onclick = function (e) {
+      var i = e.target.getAttribute && e.target.getAttribute('data-i');
+      if (i !== null && i !== undefined) { branchList.splice(+i, 1); renderBranchChips(); }
+    };
+    $('b1').onclick = function () {
+      addBranch();
+      if (!$('bizName').value.trim() || !branchList.length) { $('e1').textContent = 'Enter the business name and at least one branch.'; return; }
+      $('e1').textContent = '';
+      pane('s2');
+    };
+    $('b2back').onclick = function () { pane('s1'); };
+    $('b2').onclick = function () {
+      var f = $('dFirst').value.trim(), s = $('dSur').value.trim(), c = $('dCell').value.trim();
+      var p1 = $('dPin').value, p2 = $('dPin2').value, w1 = $('dPw').value, w2 = $('dPw2').value;
+      var e = $('e2');
+      if (!f || !s || !c) { e.textContent = 'Enter the director\'s first name, surname and cellphone.'; return; }
+      if (!/^\d{4}$/.test(p1)) { e.textContent = 'The PIN must be exactly four digits.'; return; }
+      if (p1 !== p2) { e.textContent = 'The two PINs do not match.'; return; }
+      if (w1.length < 8 || !/[A-Za-z]/.test(w1) || !/\d/.test(w1)) { e.textContent = 'The password must be at least 8 characters with letters and numbers.'; return; }
+      if (w1 !== w2) { e.textContent = 'The two passwords do not match.'; return; }
+      e.textContent = '';
+      var btn = this; busy(btn, true, 'Registering...');
+      api('init', { business: $('bizName').value.trim(), branches: branchList, director: { first: f, sur: s, cell: c, pin: p1, password: w1 } }).then(function (r) {
+        busy(btn, false);
+        if (!r.ok) { e.textContent = r.error; return; }
+        token = r.token; state = r.state;
+        ['dPin', 'dPin2', 'dPw', 'dPw2'].forEach(function (id) { $(id).value = ''; });
+        goStaff();
+      });
+    };
+    $('bResume').onclick = function () {
+      var btn = this; busy(btn, true, 'Signing in...');
+      api('resume', { pin: $('rPin').value, password: $('rPw').value }).then(function (r) {
+        busy(btn, false);
+        $('rPin').value = ''; $('rPw').value = '';
+        if (!r.ok) { $('eR').textContent = r.error; return; }
+        $('eR').textContent = '';
+        token = r.token; state = r.state;
+        goStaff();
+      });
+    };
+    $('bAdd').onclick = function () {
+      var f = $('sFirst').value.trim(), s = $('sSur').value.trim(), c = $('sCell').value.trim();
+      var ds = Array.prototype.map.call(document.querySelectorAll('#desigs input:checked'), function (x) { return x.value; });
+      var e = $('e3');
+      if (!f || !s) { e.textContent = 'Enter the first name and surname.'; return; }
+      if (c.replace(/\D/g, '').length < 9) { e.textContent = 'Enter the WhatsApp cellphone number.'; return; }
+      e.textContent = '';
+      var btn = this; busy(btn, true, 'Saving...');
+      api('addStaff', { token: token, staff: { first: f, sur: s, cell: c, branchId: $('sBranch').value, desigs: ds } }).then(function (r) {
+        busy(btn, false);
+        if (sessionLost(r)) return;
+        if (!r.ok) { e.textContent = r.error; return; }
+        shownPins[r.staff.id] = r.pin;
+        state.staff.push(r.staff);
+        renderStaff();
+        $('newPinText').textContent = f + ' ' + s + ' has been registered. Their temporary PIN is:';
+        $('pinShow').textContent = r.pin;
+        $('waLink').href = waLink(r.staff, r.pin);
+        $('newPin').style.display = 'block';
+        $('sFirst').value = ''; $('sSur').value = ''; $('sCell').value = '';
+        Array.prototype.forEach.call(document.querySelectorAll('#desigs input'), function (x) { x.checked = false; });
+        $('sFirst').focus();
+      });
+    };
+    $('staffList').onclick = function (e) {
+      var b = e.target.closest && e.target.closest('button.rm');
+      if (!b) return;
+      var id = b.getAttribute('data-id');
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; return; }
+      b.disabled = true;
+      api('removeStaff', { token: token, staffId: id }).then(function (r) {
+        if (sessionLost(r)) return;
+        if (!r.ok) { $('e3').textContent = r.error; b.disabled = false; return; }
+        delete shownPins[id];
+        state = r.state;
+        if ($('newPin').style.display === 'block') $('newPin').style.display = 'none';
+        renderStaff();
+      });
+    };
+    $('b3').onclick = showReview;
+    $('b4back').onclick = goStaff;
+    $('bFinish').onclick = function () {
+      var e = $('e4');
+      if (!$('lockOk').checked) { e.textContent = 'Tick the box to confirm you are ready to lock setup.'; return; }
+      if (!$('fPw').value) { e.textContent = 'Enter your backend password to confirm.'; return; }
+      var btn = this; busy(btn, true, 'Locking...');
+      api('finish', { token: token, password: $('fPw').value }).then(function (r) {
+        busy(btn, false);
+        $('fPw').value = '';
+        if (sessionLost(r)) return;
+        if (!r.ok) { e.textContent = r.error; return; }
+        markLocked();
+        shownPins = {};
+        $('doneBiz').textContent = state.business;
+        pane('s5');
+      });
+    };
+    $('bDone').onclick = function () { $('setup').style.display = 'none'; showPick(); };
+  }
+
+  // ---------- Screen picker and opening ----------
+  function open(v) {
+    save(v);
+    var ps = v ? v.split('&') : [], toClock = false, rest = [];
+    ps.forEach(function (p) { if (p === 'app=clock') toClock = true; else if (p) rest.push(p); });
+    var url;
+    if (toClock) url = CLOCK + (rest.length ? '?' + rest.join('&') : '');
+    else { rest.push('app=1'); url = JC + '?' + rest.join('&'); }
+    // Google Apps Script screens block loading inside another site's frame,
+    // so open the screen directly instead.
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('pick').style.display = 'none';
+    $('wait').style.display = 'flex';
+    location.replace(url);
+  }
+
+  function showPick() {
+    $('btns').innerHTML = SCREENS.map(function (s, i) { return '<button data-i="' + i + '">' + s[0] + '</button>'; }).join('');
+    $('btns').onclick = function (e) { var b = e.target.closest('button'); if (b) open(SCREENS[+b.getAttribute('data-i')][1]); };
+    $('pick').style.display = 'flex';
+  }
+
+  function goOff() { $('off').style.display = 'flex'; }
+  window.addEventListener('offline', goOff);
+  window.addEventListener('online', function () { $('off').style.display = 'none'; });
+  if (navigator.onLine === false) goOff();
+
+  function normalStart() {
+    if (pick) showPick();
+    else if (keep.length) open(keep.join('&'));   // opened from a staff link, e.g. ?view=tech
+    else if (saved() !== null) open(saved());     // installed app: open this device's screen
+    else showPick();
+  }
+  window.uwmNormalStart = normalStart;
+
+  if (!API || isLocked()) normalStart();
+  else {
+    // First open on this device: ask the central database whether setup is done.
+    $('wait').style.display = 'flex';
+    api('status').then(function (r) {
+      $('wait').style.display = 'none';
+      if (r.ok && r.setup === 'locked') { markLocked(); normalStart(); return; }
+      if (r.ok) { startSetup(r); return; }
+      $('setup').style.display = 'flex';
+      $('sErrText').textContent = r.error;
+      pane('sErr');
+    });
+  }
+
+  if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+name: Build Android app
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.UWM_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Restore signing key
+        if: env.HAS_KEY == 'true'
+        run: echo "${{ secrets.UWM_KEYSTORE_B64 }}" | base64 -d > uwm-release.jks
+      - name: Build APK and AAB
+        env:
+          UWM_STORE_PASSWORD: ${{ secrets.UWM_STORE_PASSWORD }}
+          UWM_KEY_PASSWORD: ${{ secrets.UWM_KEY_PASSWORD }}
+          UWM_KEY_ALIAS: uwm
+        run: |
+          if [ -f uwm-release.jks ]; then export UWM_KEYSTORE=uwm-release.jks; fi
+          gradle --no-daemon assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-workshop-android
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab

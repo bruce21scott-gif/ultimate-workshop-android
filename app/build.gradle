@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// Signing: keystore details come from keystore.properties (local PC) or environment variables (GitHub).
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+def prop = { String k, String env -> ks.getProperty(k) ?: System.getenv(env) }
+
+android {
+    namespace 'za.co.ultimate.workshop'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'za.co.ultimate.workshop'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            def f = prop('storeFile', 'UWM_KEYSTORE')
+            if (f) {
+                storeFile rootProject.file(f)
+                storePassword prop('storePassword', 'UWM_STORE_PASSWORD')
+                keyAlias prop('keyAlias', 'UWM_KEY_ALIAS') ?: 'uwm'
+                keyPassword prop('keyPassword', 'UWM_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingConfigs.release.storeFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}
