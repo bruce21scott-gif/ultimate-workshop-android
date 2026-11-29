@@ -1,0 +1,46 @@
+name: Build logbook apps
+on:
+  push:
+    branches: [add-logbook-android-projects]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Restore signing key
+        run: echo "${{ secrets.UWM_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/logbook-release.jks"
+      - name: Build Michelle and Mzwake APKs
+        env:
+          UWM_KEYSTORE: ${{ runner.temp }}/logbook-release.jks
+          UWM_STORE_PASSWORD: ${{ secrets.UWM_STORE_PASSWORD }}
+          UWM_KEY_PASSWORD: ${{ secrets.UWM_KEY_PASSWORD }}
+          UWM_KEY_ALIAS: uwm
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          for app in michelle mzwake; do
+            (cd "logbooks/$app" && gradle --no-daemon assembleRelease)
+            cp "logbooks/$app/app/build/outputs/apk/release/"*.apk "$GITHUB_WORKSPACE/out/$app.apk"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logbook-apks
+          path: out/*.apk
+      - name: Save the APKs to the logbook-builds branch
+        run: |
+          mkdir -p /tmp/out
+          cp out/*.apk /tmp/out/
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan logbook-builds
+          git rm -rfq .
+          cp /tmp/out/* .
+          git add *.apk
+          git commit -qm "Logbook builds from ${GITHUB_SHA}"
+          git push -f origin logbook-builds
