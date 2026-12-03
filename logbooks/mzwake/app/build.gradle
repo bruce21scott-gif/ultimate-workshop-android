@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing comes from environment variables (set by the GitHub workflow).
+def prop = { String env -> System.getenv(env) }
+
+android {
+    namespace 'za.co.cartime.mzwake'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'za.co.cartime.mzwake'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            def f = prop('UWM_KEYSTORE')
+            if (f) {
+                storeFile file(f)
+                storePassword prop('UWM_STORE_PASSWORD')
+                keyAlias prop('UWM_KEY_ALIAS') ?: 'uwm'
+                keyPassword prop('UWM_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingConfigs.release.storeFile) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
